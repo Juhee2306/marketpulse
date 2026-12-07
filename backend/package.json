@@ -1,0 +1,17 @@
+{
+  "name": "marketpulse-backend",
+  "version": "0.1.0",
+  "description": "MarketPulse MERN backend database foundation",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "express": "^4.22.3",
+    "mongoose": "^8.9.5"
+  }
+}
