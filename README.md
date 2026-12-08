@@ -1,6 +1,6 @@
 # MarketPulse – AI-Powered B2B Sales & Marketing Intelligence Platform
 
-> **Project Status:** Express backend foundation implemented; application behavior and existing model tests pass. Live MongoDB-backed startup is not verified because the current IP is not allowlisted by the configured Atlas cluster. Business APIs, authentication, and frontend remain unimplemented.
+> **Project Status:** Express backend foundation, initial authentication/RBAC endpoints, and a standalone one-time Admin provisioning script are implemented. Backend tests pass with database behavior mocked. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this review did not independently repeat that check. The provisioning command has not been run. Business CRUD APIs and frontend remain unimplemented.
 > **Project Type:** Full-Stack MERN B2B SaaS Application (Educational / Interview Portfolio Project inspired by Demandbase).
 
 ---
@@ -156,9 +156,9 @@ All pages must enforce role-appropriate navigation and access restrictions.
 | **Frontend Styling** | Tailwind CSS **or** Bootstrap | Open choice (see [ADR-009](./docs/decisions.md#adr-009)) |
 | **HTTP Client** | Axios **or** Fetch API | Open choice (see [ADR-009](./docs/decisions.md#adr-009)) |
 | **Charts** | Recharts **or** Chart.js | Open choice (see [ADR-009](./docs/decisions.md#adr-009)) |
-| **Backend** | Node.js, Express.js, REST APIs | Foundation implemented; business APIs remain `Proposed` |
-| **Auth & Security** | JWT, `bcrypt`, environment variables | Required (`Proposed`) |
-| **Database & ODM** | MongoDB (Atlas or local), Mongoose | Existing connection helper and models; live server connection unverified |
+| **Backend** | Node.js, Express.js, REST APIs | Foundation and initial auth APIs implemented; business APIs remain `Proposed` |
+| **Auth & Security** | JWT, `bcryptjs`, environment variables | Backend login, Admin-only registration, profile, and RBAC middleware implemented; frontend auth remains `Proposed` |
+| **Database & ODM** | MongoDB (Atlas or local), Mongoose | Existing connection helper and models; project owner reports live auth endpoint success, not independently repeated here |
 | **Real-Time & Uploads** | `Socket.IO`, `Multer` (where applicable) | Required / Optional (`Proposed`) |
 | **Tooling** | Git, GitHub, Postman | Required (`Proposed`) |
 
@@ -176,7 +176,7 @@ backend/
 └── server.js
 ```
 
-The current backend foundation provides an Express app, `GET /api/health`, JSON and URL-encoded parsing, environment-configured CORS, centralized 404/error handling, and a server entry point that connects through the existing MongoDB configuration before listening. Authentication and business CRUD APIs are not implemented.
+The backend provides an Express app, `GET /api/health`, JSON and URL-encoded parsing, environment-configured CORS, centralized 404/error handling, and a MongoDB-gated server entry point. The initial auth API is implemented: Admin-only `POST /api/auth/register`, `POST /api/auth/login`, and authenticated `GET /api/auth/me`. Login is limited to 10 attempts per client IP per 15 minutes using an in-memory limiter; the limit applies only to `POST /api/auth/login`. Login uses a fixed dummy bcrypt hash for missing/inactive accounts, and JWTs are restricted to HS256 with startup validation of the configured expiry. A standalone interactive script provisions the initial Admin; there is no public bootstrap endpoint. Business CRUD APIs and frontend auth are not implemented. Automated auth and provisioning tests mock persistence. The project owner reports live Admin login and `GET /api/auth/me` succeeded; live provisioning has not been performed, and this review did not independently repeat the authentication check.
 
 ---
 
@@ -214,12 +214,13 @@ Per Section 8 of the specification, **database design and ER diagram must be fin
 
 ## 7. Backend API Reference (Proposed)
 
-> **Status:** None of these endpoints are implemented yet. The table below lists the exact initial reference endpoints from Section 9 of the specification. Section 9 explicitly permits introducing additional endpoints as needed (e.g., update/delete for contacts, leads, campaigns, tasks, users, profile/password, notification read-state, and demo-site tracking).
+> **Status:** The three authentication endpoints below are implemented; the remaining endpoints are proposed. This table lists the initial reference endpoints from Section 9. Additional endpoints may be introduced as needed.
 
 | Method | Endpoint | Functionality |
 | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Register user |
-| `POST` | `/api/auth/login` | Login user |
+| `POST` | `/api/auth/register` | Admin-only user registration |
+| `POST` | `/api/auth/login` | Login and receive a JWT access token |
+| `GET` | `/api/auth/me` | Get authenticated user profile |
 | `GET` | `/api/users` | Get users |
 | `GET` | `/api/companies` | Get companies |
 | `POST` | `/api/companies` | Create company |
@@ -308,9 +309,10 @@ Before final submission, testing (including a Postman collection and frontend er
 
 ## 11. Deployment & Environment Configuration
 
-- **Current Status:** The backend foundation and `backend/.env.example` exist; the frontend and deployment target do not. Live startup against the configured MongoDB Atlas cluster remains unverified because its current IP allowlist blocks this environment.
+- **Current Status:** The backend foundation and `backend/.env.example` exist; the frontend and deployment target do not. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this review did not independently repeat that check. Initial Admin provisioning has not been executed.
 - **Planned Configuration:** `.gitignore` already excludes `.env`, `.env.*`, `node_modules/`, `dist/`, and `build/`, while allowing `!.env.example`.
-- **Backend Commands:** From `backend/`, run `npm install`, then `npm run dev` for development or `npm start` for normal startup. Startup requires a reachable MongoDB URI in `.env`; configure `FRONTEND_ORIGIN` there to allow browser requests from the frontend.
+- **Backend Commands:** From `backend/`, run `npm install`, then `npm run dev` for development or `npm start` for normal startup. Set a reachable `MONGODB_URI`, a unique `JWT_SECRET` of at least 32 bytes, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` in `.env`.
+- **Initial Admin Setup:** Configure `MONGODB_URI` in `backend/.env`, then run `npm run provision:initial-admin` from `backend/` in a trusted interactive terminal. Enter the name, email, and password at the prompts; the password is masked and must not be supplied as a command-line argument. The script trims/lowercases the email and enforces the auth password rules (8 or more characters, at most 72 UTF-8 bytes). It refuses to create an Admin if one already exists. Run it once and do not start concurrent provisioning processes: the existence check and insert are not atomic because the User schema intentionally has no unique Admin-role constraint. Never expose the terminal session or `.env` values.
 
 ---
 
@@ -320,10 +322,10 @@ Before final submission, testing (including a Postman collection and frontend er
 
 | Status | Count | Scope |
 | :--- | :--- | :--- |
-| **Proposed** | 8 | Stack, layered backend, JWT/RBAC, intent scoring, simulated visitor ID, Socket.IO + MongoDB notifications, aggregation/pagination, deferred AI extensions |
+| **Proposed** | 7 | Stack, layered backend, intent scoring, simulated visitor ID, Socket.IO + MongoDB notifications, aggregation/pagination, deferred AI extensions |
 | **Open / Undecided** | 3 | Frontend library choices (CSS/HTTP/charts/bundler), hosting/test tooling, spec ambiguities requiring confirmation |
-| **Implemented** | 1 | Express backend foundation; live MongoDB-backed startup remains unverified |
-| **Verified** | 0 | No full backend runtime flow is verified yet |
+| **Implemented** | 1 | Express backend foundation; initial Admin provisioning script is implemented but not run |
+| **Verified** | 1 | Automated authentication/RBAC HTTP tests pass with mocked persistence; project owner reports live Admin login/profile success |
 
 ---
 
@@ -349,6 +351,6 @@ Rather than inventing undocumented requirements, the following items are flagged
 4. **Repeated Visit Detection Rule:** Exact threshold/definition for triggering `Repeated Website Visits (+10)`.
 5. **Incomplete Schema Field Tables:** Exact fields for `Users`, `Leads` (including whether an estimated deal value field drives `Revenue Pipeline`), `CampaignAccounts`, `Tasks`, and `Notifications`.
 6. **Additional API Endpoints:** Exact routes beyond the 21 reference endpoints needed for logout, profile/password updates, user management, contact/lead/campaign/task updates & deletes, notification read status, and demo website tracking.
-7. **Self-Registration Default Role:** What role `/api/auth/register` assigns by default vs. Admin-created users.
+7. **Initial Admin Provisioning:** The first Admin account must be provisioned securely out of band; there is no public registration or bootstrap endpoint.
 8. **Campaign Target Notification Trigger:** Which metric/threshold defines "A campaign reaches its target".
 9. **Optional AI Scope:** Whether any Section 12 AI extension will be included after Milestone 7 for the Demandbase interview demo.

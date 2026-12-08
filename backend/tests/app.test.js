@@ -33,14 +33,16 @@ describe('Express application', () => {
     });
   });
 
-  it('returns a centralized JSON 404 response for unknown routes', async () => {
-    const response = await fetch(`${baseUrl}/api/not-found`);
+  it('returns a centralized JSON 404 without reflecting the requested query string', async () => {
+    const response = await fetch(`${baseUrl}/api/not-found?token=private-value`);
 
     assert.equal(response.status, 404);
-    assert.deepEqual(await response.json(), {
+    const body = await response.json();
+    assert.deepEqual(body, {
       status: 'error',
-      message: 'Route not found: GET /api/not-found',
+      message: 'Route not found.',
     });
+    assert.equal(JSON.stringify(body).includes('private-value'), false);
   });
 
   it('allows the configured frontend origin through CORS', async () => {

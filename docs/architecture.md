@@ -1,6 +1,6 @@
 # MarketPulse — Proposed System Architecture
 
-> **Status:** Mixed. The Express backend foundation and nine Mongoose models are implemented; app-level and model tests pass. Live MongoDB-backed startup is not verified because the current IP is not allowlisted by the configured Atlas cluster. Business APIs, authentication, and frontend remain proposed.
+> **Status:** Mixed. The Express foundation, nine Mongoose models, and initial authentication/RBAC endpoints are implemented. Backend tests pass and mock persistence. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this review did not independently repeat that check. Initial Admin provisioning has not been executed. Business APIs and frontend remain proposed.
 
 ---
 
@@ -49,15 +49,15 @@ flowchart LR
 
 ### Current Backend Foundation
 
-`backend/app.js` configures JSON and URL-encoded request parsing, CORS from `FRONTEND_ORIGIN`, `GET /api/health`, and centralized 404/error responses. `backend/server.js` uses the existing `config/db.js` connection functions, listens only after connecting, and closes the HTTP and MongoDB connections during shutdown. App behavior is covered by tests; a live MongoDB connection could not be verified because the Atlas cluster rejected the current IP as not allowlisted.
+`backend/app.js` configures JSON and URL-encoded request parsing, CORS from `FRONTEND_ORIGIN`, `GET /api/health`, and centralized 404/error responses. `backend/server.js` uses the existing `config/db.js` connection functions, listens only after connecting, and closes the HTTP and MongoDB connections during shutdown. App behavior is covered by tests. The project owner reports that live Admin login and `GET /api/auth/me` succeeded against the running backend; this review did not independently repeat the live check.
 
-The existing nine Mongoose models remain unchanged by this foundation work. Authentication, business CRUD routes, services, and the frontend are not implemented.
+The existing nine Mongoose models remain unchanged. Auth routes support Admin-only registration, password login, and an authenticated profile endpoint. Authentication middleware reloads the user on each request so inactive users and changed roles take effect immediately. Login is limited to 10 attempts per client IP per 15 minutes by an in-memory limiter scoped to `POST /api/auth/login`. Login uses a fixed dummy bcrypt hash for nonexistent or inactive accounts; issued and accepted JWTs use HS256, and JWT expiry configuration is validated before database startup. The initial Admin is provisioned by the standalone interactive `backend/scripts/provisionInitialAdmin.js` script; there is no public bootstrap endpoint. Backend tests cover auth and provisioning with mocked persistence. The project owner reports successful live Admin login and profile retrieval; initial Admin provisioning has not been performed, and this review did not independently repeat the live check. Business CRUD routes and frontend auth are not implemented.
 
 ---
 
 ## 2. Proposed Repository Layout (`Proposed`)
 
-Per Section 9 of the specification, the backend follows the structured folder layout below. The app, server, middleware, configuration, and models currently exist; controllers, business routes, services, and utilities remain planned. The frontend layout is still proposed.
+Per Section 9 of the specification, the backend follows the structured folder layout below. The app, server, auth controller/routes, middleware, configuration, and models currently exist; business routes, services, and utilities remain planned. The frontend layout is still proposed.
 
 ```text
 AI-final/
@@ -70,12 +70,12 @@ AI-final/
 ├── backend/                   # Foundation implemented
 │   ├── config/                # Existing MongoDB connection functions
 │   ├── models/                # Existing Mongoose models (9 collections)
-│   ├── controllers/           # Proposed HTTP request/response handlers
-│   ├── routes/                # Proposed business route modules
-│   ├── middleware/            # Centralized 404/error handling implemented
+│   ├── controllers/           # Auth request/response handlers implemented
+│   ├── routes/                # Auth routes implemented; business routes proposed
+│   ├── middleware/            # Auth/RBAC and centralized 404/error handling
 │   ├── services/              # Intent scoring, deduplication, notifications, analytics
 │   ├── utils/                 # Shared helpers, constants, validation helpers
-│   ├── app.js                 # Express app setup and health route
+│   ├── app.js                 # Express setup, health route, and auth routes
 │   └── server.js              # MongoDB-gated HTTP server startup and shutdown
 └── frontend/                  # Proposed (Not yet created)
     └── src/                   # React pages, reusable components, router, API client, socket client

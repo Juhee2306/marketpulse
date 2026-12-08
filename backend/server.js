@@ -1,9 +1,11 @@
 const { connectDB, disconnectDB } = require('./config/db');
+const { validateJwtConfig } = require('./config/auth');
 const app = require('./app');
 
 const port = process.env.PORT || 5000;
 
 async function startServer() {
+  validateJwtConfig();
   await connectDB();
 
   const server = app.listen(port);

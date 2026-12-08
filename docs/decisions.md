@@ -13,11 +13,11 @@ This document maintains technical and architectural decisions for **MarketPulse*
 | **`Implemented`** | Written in repository code, not yet verified by tests/runtime checks. |
 | **`Verified`** | Implemented and verified via observed test/command output. |
 
-> **Current Count:** `8 Proposed`, `3 Open / Undecided`, `1 Implemented`, `0 Verified`.
+> **Current Count:** `7 Proposed`, `3 Open / Undecided`, `1 Implemented`, `1 Verified`.
 
 ---
 
-## Proposed Decisions (From Project Specification & Initial Planning)
+## Original Decisions (From Project Specification & Initial Planning)
 
 ### ADR-001: Primary Application Stack — MERN
 - **Status:** `Proposed`
@@ -46,15 +46,15 @@ This document maintains technical and architectural decisions for **MarketPulse*
 ---
 
 ### ADR-003: Stateless JWT Authentication + `bcrypt` + Backend-Enforced RBAC
-- **Status:** `Proposed`
+- **Status:** `Verified`
 - **Context:** Module 1 and Section 5 define four internal roles (`Admin`, `Sales Manager`, `Sales Representative`, `Marketing Manager`) with strict access boundaries.
-- **Choice:** Hash passwords with `bcrypt`, issue signed JWTs on login, validate JWTs and role/ownership permissions in Express middleware, and mirror restrictions in React Router guards.
+- **Choice:** In the backend, hash passwords with `bcryptjs`, compare missing/inactive account passwords against a fixed dummy hash, limit login to 10 attempts per client IP per 15 minutes, provision the first Admin with a standalone masked-prompt script, allow only Admin-authenticated registration, and issue HS256 JWT access tokens after validating the expiry configuration at startup. Reusable Express middleware validates HS256 tokens, active users, and roles. Frontend route guards remain proposed.
 - **Rationale:** Required by Sections 4.2, 6 (Module 1), and 11. Backend verification ensures APIs cannot be bypassed via browser dev tools or Postman.
 - **Alternatives Considered:** Server-side Express sessions with Redis/Mongo store, or third-party auth providers (Auth0/Clerk).
 - **Trade-offs:**
-  - *Pros:* Stateless, works cleanly with REST APIs and Postman testing, minimal extra infrastructure.
-  - *Cons:* Token revocation before expiry (logout) requires either short expiry + client discard or a token blocklist/refresh mechanism (to be finalized in Milestone 1/4).
-- **Verification Criteria:** Postman/automated tests confirm `401` on unauthenticated calls, `403` on unauthorized roles, and no password hashes returned in JSON responses.
+  - *Pros:* Stateless, works cleanly with REST APIs and Postman testing, provides login timing protection and a focused abuse limit without additional infrastructure.
+  - *Cons:* There is no logout/token-revocation endpoint; a signed token remains valid until expiry unless its user is deactivated. The in-memory login limit is per process and resets on restart. Initial Admin check-and-create is not atomic; run the provisioning script only once and never concurrently. Public registration remains disabled.
+- **Verification Criteria:** Automated tests confirm valid/invalid login, dummy-hash comparisons for nonexistent/inactive users, login rate limiting, `401` for invalid or expired credentials, `403` for non-Admin registration, startup rejection of missing secret/invalid expiry configuration, and no passwords or hashes in responses. Provisioning tests verify existing-Admin refusal, validation, bcrypt hashing, masked password prompt, safe output, and database cleanup using mocked persistence. The project owner reports successful live Admin login and profile retrieval; this review did not independently repeat the check. Live initial Admin provisioning has not been performed.
 
 ---
 
@@ -163,8 +163,7 @@ This document maintains technical and architectural decisions for **MarketPulse*
   3. **Repeated Visit Trigger:** Exact condition for awarding `Repeated Website Visits (+10)` (e.g., 2nd distinct session for same company).
   4. **Undefined Schema Fields:** Exact fields for `Users`, `Leads` (especially deal value for `Revenue Pipeline`), `CampaignAccounts`, `Tasks`, and `Notifications`.
   5. **Additional CRUD/Workflow Routes:** Endpoints beyond the 21 reference routes in Section 9 (logout, profile/password, user edit/delete, contact edit/delete, lead delete, campaign detail/edit/delete, task edit/delete, notification mark-read).
-  6. **Public Registration Default Role:** Whether `/api/auth/register` defaults to a restricted role or is Admin-controlled.
-  7. **Campaign Target Trigger:** Condition defining "A campaign reaches its target" for notifications.
+  6. **Campaign Target Trigger:** Condition defining "A campaign reaches its target" for notifications.
 - **Rationale:** Per engineering guidelines, ambiguities must be surfaced and confirmed rather than guessed silently.
 - **Alternatives Considered:** Silently assuming defaults before Milestone 1 review.
 - **Trade-offs:** Requires a brief Milestone 1 alignment step, preventing rework later.
@@ -179,4 +178,4 @@ This document maintains technical and architectural decisions for **MarketPulse*
 - **Rationale:** Keeps HTTP setup separate from startup, reuses the established database connection, and avoids adding authentication or CRUD before their milestone.
 - **Alternatives Considered:** Opening a second MongoDB connection in the server or adding endpoint-specific error handling.
 - **Trade-offs:** The foundation is small and testable, but full database-backed runtime verification still depends on MongoDB network access.
-- **Verification Criteria:** Backend app tests cover health, 404, CORS, and malformed JSON; live verification requires the configured MongoDB cluster to accept the current IP. The app tests pass; live startup is currently blocked by the Atlas IP allowlist.
+- **Verification Criteria:** Backend app tests cover health, 404, CORS, and malformed JSON. The project owner reports successful live Admin login and profile retrieval against the running backend; this review did not independently repeat that check. The initial Admin provisioning script has not been run.
