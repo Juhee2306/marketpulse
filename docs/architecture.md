@@ -1,6 +1,6 @@
-# MarketPulse — Proposed System Architecture
+# MarketPulse — System Architecture
 
-> **Status:** Mixed. The Express foundation, nine Mongoose models, and initial authentication/RBAC endpoints are implemented. Backend tests pass and mock persistence. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this review did not independently repeat that check. Initial Admin provisioning has not been executed. Business APIs and frontend remain proposed.
+> **Status:** Mixed. The Express foundation, nine Mongoose models, and authentication/RBAC endpoints are implemented. A React frontend foundation (login/session restoration, protected shell, placeholders, and static demo dashboard) is implemented; business APIs and workflows remain proposed. Backend tests mock persistence. The project owner reports successful live Admin login and `GET /api/auth/me`; this task does not repeat that check. Initial Admin provisioning has not been executed.
 
 ---
 
@@ -13,9 +13,9 @@ flowchart LR
     User["Internal Users (Admin, Sales Mgr, Sales Rep, Marketing Mgr)"]
     Visitor["External Prospect Visitor (Simulated Company Identity)"]
 
-    subgraph Frontend["Proposed Frontend Layer (React.js)"]
-        MainApp["MarketPulse Web App (React Router, Protected Views, Charts)"]
-        DemoSite["Demonstration ERP Website (Home, Product, Pricing, About, Contact, Brochure)"]
+    subgraph Frontend["Implemented Frontend Foundation (React + Vite)"]
+        MainApp["MarketPulse Web App (Login, Protected Shell, Placeholders, Demo Dashboard)"]
+        DemoSite["Proposed Demo ERP Website (Home, Product, Pricing, About, Contact, Brochure)"]
     end
 
     subgraph Backend["Proposed Backend Layer (Node.js + Express.js)"]
@@ -49,15 +49,17 @@ flowchart LR
 
 ### Current Backend Foundation
 
-`backend/app.js` configures JSON and URL-encoded request parsing, CORS from `FRONTEND_ORIGIN`, `GET /api/health`, and centralized 404/error responses. `backend/server.js` uses the existing `config/db.js` connection functions, listens only after connecting, and closes the HTTP and MongoDB connections during shutdown. App behavior is covered by tests. The project owner reports that live Admin login and `GET /api/auth/me` succeeded against the running backend; this review did not independently repeat the live check.
+`backend/app.js` configures JSON and URL-encoded request parsing, CORS from an exact `FRONTEND_ORIGIN` allowlist, `GET /api/health`, and centralized 404/error responses. Outside production, the two explicit Vite loopback origins are allowed by default; production requires configured origins. `backend/server.js` uses the existing `config/db.js` connection functions, listens only after connecting, and closes the HTTP and MongoDB connections during shutdown. App behavior is covered by tests. The project owner reports that live Admin login and `GET /api/auth/me` succeeded against the running backend; this task did not repeat authentication against MongoDB.
 
-The existing nine Mongoose models remain unchanged. Auth routes support Admin-only registration, password login, and an authenticated profile endpoint. Authentication middleware reloads the user on each request so inactive users and changed roles take effect immediately. Login is limited to 10 attempts per client IP per 15 minutes by an in-memory limiter scoped to `POST /api/auth/login`. Login uses a fixed dummy bcrypt hash for nonexistent or inactive accounts; issued and accepted JWTs use HS256, and JWT expiry configuration is validated before database startup. The initial Admin is provisioned by the standalone interactive `backend/scripts/provisionInitialAdmin.js` script; there is no public bootstrap endpoint. Backend tests cover auth and provisioning with mocked persistence. The project owner reports successful live Admin login and profile retrieval; initial Admin provisioning has not been performed, and this review did not independently repeat the live check. Business CRUD routes and frontend auth are not implemented.
+The existing nine Mongoose models remain unchanged. Auth routes support Admin-only registration, password login, and an authenticated profile endpoint. Authentication middleware reloads the user on each request so inactive users and changed roles take effect immediately. Login is limited to 10 attempts per client IP per 15 minutes by an in-memory limiter scoped to `POST /api/auth/login`. Login uses a fixed dummy bcrypt hash for nonexistent or inactive accounts; issued and accepted JWTs use HS256, and JWT expiry configuration is validated before database startup. The initial Admin is provisioned by the standalone interactive `backend/scripts/provisionInitialAdmin.js` script; there is no public bootstrap endpoint. Backend tests cover auth and provisioning with mocked persistence. The project owner reports successful live Admin login and profile retrieval; initial Admin provisioning has not been performed, and this task does not repeat the live check. Business CRUD routes are not implemented.
+
+The frontend foundation lives under `frontend/`: Vite serves a React application using React Router, Tailwind CSS, Axios, Recharts, and Lucide React. An auth provider calls the existing `POST /api/auth/login` and `GET /api/auth/me` contract, protects the application shell, and keeps the JWT in `sessionStorage` through a centralized Axios client. The app includes responsive navigation, a read-only authenticated profile, clearly labeled module placeholders, and a dashboard driven only by separate static sample data. The dashboard does not call analytics APIs or MongoDB. Frontend role-based authorization is not implemented; backend middleware remains the authorization boundary. Socket.IO and the demo ERP website remain proposed.
 
 ---
 
 ## 2. Proposed Repository Layout (`Proposed`)
 
-Per Section 9 of the specification, the backend follows the structured folder layout below. The app, server, auth controller/routes, middleware, configuration, and models currently exist; business routes, services, and utilities remain planned. The frontend layout is still proposed.
+Per Section 9 of the specification, the backend follows the structured folder layout below. The app, server, auth controller/routes, middleware, configuration, and models currently exist; business routes, services, and utilities remain planned. The frontend foundation exists; its business workflows remain planned.
 
 ```text
 AI-final/
@@ -77,8 +79,9 @@ AI-final/
 │   ├── utils/                 # Shared helpers, constants, validation helpers
 │   ├── app.js                 # Express setup, health route, and auth routes
 │   └── server.js              # MongoDB-gated HTTP server startup and shutdown
-└── frontend/                  # Proposed (Not yet created)
-    └── src/                   # React pages, reusable components, router, API client, socket client
+└── frontend/                  # React/Vite foundation implemented
+    ├── .env.example           # Public API base URL placeholder
+    └── src/                   # api/, auth/, components/, data/, layouts/, pages/
 ```
 
 ---
@@ -163,11 +166,13 @@ sequenceDiagram
 
 ---
 
-## 5. Proposed Frontend Architecture (`Proposed`)
+## 5. Frontend Architecture (Foundation Implemented; Workflows Proposed)
 
-- **Routing & Guards:** React Router with public routes (`Login`, `Register`, Demo ERP Website) and role-protected routes (`Dashboard`, `Companies`, `Company Details`, `Contacts`, `Leads`, `Campaigns`, `Campaign Details`, `Tasks`, `Notifications`, `User Management`, `Profile`).
-- **Reusable UI Components:** Shared data tables (with server-side pagination controls), debounced search inputs, validated forms with field-level errors, loading spinners/skeletons, toast/banner feedback, and chart wrappers.
-- **State & Real-Time Updates:** Auth context/state for logged-in user + role; Socket.IO client subscription for live notification badges and alerts.
+- **Stack:** React with JavaScript and Vite; Tailwind CSS 4 plus project CSS tokens; React Router; Axios; Recharts; Lucide React.
+- **Authentication:** The login form follows the existing backend contract. The auth context restores the user through `GET /api/auth/me`; a protected route requires an authenticated user. The token is held in tab-scoped `sessionStorage` and attached by the shared Axios client. This frontend guard is not a substitute for backend RBAC.
+- **Application Shell:** Responsive sidebar/topbar, profile menu, logout, a read-only profile view, and route placeholders for Companies, Contacts, Leads, Buying Intent, Campaigns, Analytics, Tasks, and Notifications.
+- **Dashboard:** Recharts visualizations use isolated static sample data and visibly identify it as demo data; no dashboard metrics or charts are fetched from MongoDB.
+- **Not Implemented:** Business CRUD screens/APIs, role-specific frontend authorization, Socket.IO notifications, and the demonstration ERP website remain proposed. Module placeholders explicitly state that their APIs are not connected.
 
 ---
 
@@ -185,6 +190,5 @@ sequenceDiagram
 ## 7. Open Architectural Decisions
 
 The following choices are intentionally **not finalized** here because the project specification leaves them open or incomplete. See [docs/decisions.md](./docs/decisions.md) for trade-off analysis:
-- **ADR-009:** Tailwind CSS vs. Bootstrap; Axios vs. Fetch API; Recharts vs. Chart.js; React bundler (Vite vs. Create React App).
 - **ADR-010:** MongoDB Atlas vs. local MongoDB; automated test framework; deployment targets.
 - **ADR-011:** Intent score normalization cap vs. scaling, deduplication window/key, repeated-visit threshold, and missing schema/endpoint details.

@@ -5,7 +5,21 @@ const authRoutes = require('./routes/authRoutes');
 
 const app = express();
 
-app.use(cors({ origin: process.env.FRONTEND_ORIGIN || false }));
+const configuredFrontendOrigins = (process.env.FRONTEND_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const localDevelopmentOrigins = process.env.NODE_ENV === 'production'
+  ? []
+  : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const allowedFrontendOrigins = [...new Set([
+  ...configuredFrontendOrigins,
+  ...localDevelopmentOrigins,
+])];
+
+app.use(cors({
+  origin: allowedFrontendOrigins.length > 0 ? allowedFrontendOrigins : false,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

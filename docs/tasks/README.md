@@ -11,7 +11,7 @@ All implementation tasks are organized into the **7 Milestones** defined in Sect
 | Milestone | Title | Spec Coverage | Status |
 | :--- | :--- | :--- | :--- |
 | [Milestone 1](./milestone-1-planning.md) | Requirement Analysis, UI Planning & Database Design | Sections 2, 7, 8, 13 | `Not Started` |
-| [Milestone 2](./milestone-2-frontend-foundation.md) | Frontend Setup, Layouts & Company UI | Sections 4.1, 7, 10, 13 | `Not Started` |
+| [Milestone 2](./milestone-2-frontend-foundation.md) | Frontend Setup, Layouts & Company UI | Sections 4.1, 7, 10, 13 | `In Progress` |
 | [Milestone 3](./milestone-3-backend-foundation.md) | Backend Setup, Schemas & Initial CRUD | Sections 4.2, 4.3, 8, 9, 13 | `Not Started` |
 | [Milestone 4](./milestone-4-auth-rbac.md) | Authentication & Role-Based Authorization | Sections 5, 6 (Mod 1), 11, 13 | `Not Started` |
 | [Milestone 5](./milestone-5-core-business.md) | Contacts, Leads, Tracking, Intent Scoring & Campaigns | Sections 6 (Mods 3–6), 13 | `Not Started` |

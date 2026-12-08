@@ -1,8 +1,9 @@
 const { after, before, describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const frontendOrigin = 'http://localhost:3000';
-process.env.FRONTEND_ORIGIN = frontendOrigin;
+const frontendOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+process.env.NODE_ENV = 'test';
+delete process.env.FRONTEND_ORIGIN;
 
 const app = require('../app');
 
@@ -45,12 +46,38 @@ describe('Express application', () => {
     assert.equal(JSON.stringify(body).includes('private-value'), false);
   });
 
-  it('allows the configured frontend origin through CORS', async () => {
-    const response = await fetch(`${baseUrl}/api/health`, {
-      headers: { Origin: frontendOrigin },
-    });
+  it('allows only the local Vite development origins through CORS by default', async () => {
+    for (const frontendOrigin of frontendOrigins) {
+      const response = await fetch(`${baseUrl}/api/health`, {
+        headers: { Origin: frontendOrigin },
+      });
 
-    assert.equal(response.headers.get('access-control-allow-origin'), frontendOrigin);
+      assert.equal(response.headers.get('access-control-allow-origin'), frontendOrigin);
+    }
+
+    const disallowedResponse = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: 'https://example.invalid' },
+    });
+    assert.equal(disallowedResponse.headers.get('access-control-allow-origin'), null);
+  });
+
+  it('handles the JSON and bearer-token preflight for the login route', async () => {
+    for (const frontendOrigin of frontendOrigins) {
+      const response = await fetch(`${baseUrl}/api/auth/login`, {
+        method: 'OPTIONS',
+        headers: {
+          Origin: frontendOrigin,
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'authorization,content-type',
+        },
+      });
+
+      assert.equal(response.status, 204);
+      assert.equal(response.headers.get('access-control-allow-origin'), frontendOrigin);
+      assert.match(response.headers.get('access-control-allow-methods'), /POST/);
+      assert.match(response.headers.get('access-control-allow-headers'), /authorization/i);
+      assert.match(response.headers.get('access-control-allow-headers'), /content-type/i);
+    }
   });
 
   it('returns a centralized client error for malformed JSON', async () => {

@@ -13,7 +13,7 @@ This document maintains technical and architectural decisions for **MarketPulse*
 | **`Implemented`** | Written in repository code, not yet verified by tests/runtime checks. |
 | **`Verified`** | Implemented and verified via observed test/command output. |
 
-> **Current Count:** `7 Proposed`, `3 Open / Undecided`, `1 Implemented`, `1 Verified`.
+> **Current Count:** `7 Proposed`, `2 Open / Undecided`, `1 Implemented`, `2 Verified`.
 
 ---
 
@@ -48,7 +48,7 @@ This document maintains technical and architectural decisions for **MarketPulse*
 ### ADR-003: Stateless JWT Authentication + `bcrypt` + Backend-Enforced RBAC
 - **Status:** `Verified`
 - **Context:** Module 1 and Section 5 define four internal roles (`Admin`, `Sales Manager`, `Sales Representative`, `Marketing Manager`) with strict access boundaries.
-- **Choice:** In the backend, hash passwords with `bcryptjs`, compare missing/inactive account passwords against a fixed dummy hash, limit login to 10 attempts per client IP per 15 minutes, provision the first Admin with a standalone masked-prompt script, allow only Admin-authenticated registration, and issue HS256 JWT access tokens after validating the expiry configuration at startup. Reusable Express middleware validates HS256 tokens, active users, and roles. Frontend route guards remain proposed.
+- **Choice:** In the backend, hash passwords with `bcryptjs`, compare missing/inactive account passwords against a fixed dummy hash, limit login to 10 attempts per client IP per 15 minutes, provision the first Admin with a standalone masked-prompt script, allow only Admin-authenticated registration, and issue HS256 JWT access tokens after validating the expiry configuration at startup. Reusable Express middleware validates HS256 tokens, active users, and roles. The frontend restores an authenticated session and protects routes, but does not implement role-specific authorization; backend middleware remains the authorization boundary.
 - **Rationale:** Required by Sections 4.2, 6 (Module 1), and 11. Backend verification ensures APIs cannot be bypassed via browser dev tools or Postman.
 - **Alternatives Considered:** Server-side Express sessions with Redis/Mongo store, or third-party auth providers (Auth0/Clerk).
 - **Trade-offs:**
@@ -123,22 +123,24 @@ This document maintains technical and architectural decisions for **MarketPulse*
 
 ---
 
-## Open / Undecided Decisions (To Finalize in Milestone 1)
+## Resolved Frontend Decision
 
 ### ADR-009: Frontend Library & Tooling Selections
-- **Status:** `Open / Undecided`
+- **Status:** `Verified`
 - **Context:** Section 4.1 offers explicit alternatives for styling (`Tailwind CSS` or `Bootstrap`), HTTP requests (`Axios` or `Fetch API`), and charting (`Recharts` or `Chart.js`), and does not specify the React build tool (`Vite` vs. `Create React App`).
-- **Choice:** **Undecided** — requires user confirmation in Milestone 1.
-- **Rationale:** Choosing once up front prevents mixed styling systems or redundant HTTP wrappers.
+- **Choice:** Use React with JavaScript and Vite, Tailwind CSS 4 for utility-based styling plus focused project CSS, Axios for API calls, Recharts for data visualizations, and Lucide React for interface icons.
+- **Rationale:** These choices follow the requested frontend stack, provide a small, explainable client architecture, and support the protected dashboard foundation without introducing additional UI dependencies.
 - **Alternatives Considered:**
   - *Styling:* Tailwind CSS (utility-first, modern SaaS look) vs. Bootstrap (pre-built components).
   - *HTTP Client:* Axios (interceptors for JWT & error handling) vs. native Fetch API (zero dependency).
   - *Charts:* Recharts (idiomatic React components) vs. Chart.js (`react-chartjs-2`).
   - *Bundler:* Vite (fast dev server, modern standard) vs. Create React App (legacy).
-- **Trade-offs:** To be recorded once selected.
-- **Verification Criteria:** User confirms selections and `frontend/package.json` reflects only the chosen libraries.
+- **Trade-offs:** A small number of focused dependencies and a client bundle are introduced. JWTs are kept in `sessionStorage` for this portfolio implementation, which is not an HttpOnly cookie and remains readable to same-origin JavaScript. Business APIs and real dashboard data are still absent.
+- **Verification Criteria:** `frontend/package.json` contains the selected stack; `npm run build` and `npm run lint` succeed. Current verification: the production build and Oxlint both exit successfully with no warnings; the browser smoke check used a mocked profile response, so live API integration and live data are not claimed.
 
 ---
+
+## Open / Undecided Decisions
 
 ### ADR-010: Database Hosting, Automated Test Tooling & Deployment Targets
 - **Status:** `Open / Undecided`

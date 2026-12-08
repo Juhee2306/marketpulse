@@ -1,6 +1,6 @@
 # MarketPulse – AI-Powered B2B Sales & Marketing Intelligence Platform
 
-> **Project Status:** Express backend foundation, initial authentication/RBAC endpoints, and a standalone one-time Admin provisioning script are implemented. Backend tests pass with database behavior mocked. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this review did not independently repeat that check. The provisioning command has not been run. Business CRUD APIs and frontend remain unimplemented.
+> **Project Status:** The Express backend foundation, authentication/RBAC endpoints, and standalone one-time Admin provisioning script are implemented. The React frontend foundation includes login/session restoration, protected routing, a responsive application shell, module placeholders, and a demo-data dashboard. Frontend production build passes; backend tests use mocked persistence. The project owner reports successful live Admin login and `GET /api/auth/me`; this task does not repeat that check. Admin provisioning has not been run, and business CRUD APIs remain unimplemented.
 > **Project Type:** Full-Stack MERN B2B SaaS Application (Educational / Interview Portfolio Project inspired by Demandbase).
 
 ---
@@ -129,19 +129,21 @@ All pages must enforce role-appropriate navigation and access restrictions.
 
 | Page | Purpose | Status |
 | :--- | :--- | :--- |
-| `Login` | User authentication | Proposed |
-| `Register` | New user registration | Proposed |
-| `Dashboard` | Business overview & analytics charts | Proposed |
-| `Companies` | Company listing with search, filter, sort, pagination | Proposed |
-| `Company Details` | Company profile, intent score breakdown, activity timeline | Proposed |
-| `Contacts` | Contact management | Proposed |
-| `Leads` | Lead management and pipeline stages | Proposed |
-| `Campaigns` | Marketing campaign management | Proposed |
+| `Login` | User authentication | Implemented against existing auth API |
+| `Register` | New user registration | Not exposed in frontend |
+| `Dashboard` | Business overview & analytics charts | Implemented with clearly labeled static demo data |
+| `Companies` | Company listing with search, filter, sort, pagination | Placeholder; business API not implemented |
+| `Company Details` | Company profile, intent score breakdown, activity timeline | Proposed; no details route yet |
+| `Contacts` | Contact management | Placeholder route; workflows not implemented |
+| `Leads` | Lead management and pipeline stages | Placeholder route; workflows not implemented |
+| `Buying Intent` | Buying-intent signals | Placeholder route; workflows not implemented |
+| `Campaigns` | Marketing campaign management | Placeholder route; workflows not implemented |
 | `Campaign Details` | Campaign performance and targeted accounts | Proposed |
-| `Tasks` | Follow-up task management | Proposed |
-| `Notifications` | Notification history and real-time alerts | Proposed |
+| `Analytics` | Cross-functional business analytics | Proposed; dashboard uses demo values |
+| `Tasks` | Follow-up task management | Placeholder route; workflows not implemented |
+| `Notifications` | Notification history and real-time alerts | Placeholder route; not connected to a notification API |
 | `User Management` | Admin user and role management | Proposed |
-| `Profile` | User profile and password change | Proposed |
+| `Profile` | Authenticated user profile | Read-only view from existing `GET /api/auth/me`; editing not implemented |
 | *Demo ERP Website* | Fictional ERP site generating tracked visitor events | Proposed |
 
 ---
@@ -152,12 +154,12 @@ All pages must enforce role-appropriate navigation and access restrictions.
 
 | Layer | Required / Allowed Technologies | Current Decision Status |
 | :--- | :--- | :--- |
-| **Frontend Core** | React.js, JavaScript, HTML5, CSS3, React Router | Required (`Proposed`) |
-| **Frontend Styling** | Tailwind CSS **or** Bootstrap | Open choice (see [ADR-009](./docs/decisions.md#adr-009)) |
-| **HTTP Client** | Axios **or** Fetch API | Open choice (see [ADR-009](./docs/decisions.md#adr-009)) |
-| **Charts** | Recharts **or** Chart.js | Open choice (see [ADR-009](./docs/decisions.md#adr-009)) |
+| **Frontend Core** | React, JavaScript, Vite, React Router | Implemented |
+| **Frontend Styling** | Tailwind CSS 4 and project-specific CSS design tokens | Implemented |
+| **HTTP Client** | Axios instance with centralized bearer-token handling | Implemented |
+| **Charts & Icons** | Recharts and Lucide React | Implemented |
 | **Backend** | Node.js, Express.js, REST APIs | Foundation and initial auth APIs implemented; business APIs remain `Proposed` |
-| **Auth & Security** | JWT, `bcryptjs`, environment variables | Backend login, Admin-only registration, profile, and RBAC middleware implemented; frontend auth remains `Proposed` |
+| **Auth & Security** | JWT, `bcryptjs`, environment variables | Backend auth/RBAC and frontend login, session restore, protected routes, and logout implemented |
 | **Database & ODM** | MongoDB (Atlas or local), Mongoose | Existing connection helper and models; project owner reports live auth endpoint success, not independently repeated here |
 | **Real-Time & Uploads** | `Socket.IO`, `Multer` (where applicable) | Required / Optional (`Proposed`) |
 | **Tooling** | Git, GitHub, Postman | Required (`Proposed`) |
@@ -176,7 +178,7 @@ backend/
 └── server.js
 ```
 
-The backend provides an Express app, `GET /api/health`, JSON and URL-encoded parsing, environment-configured CORS, centralized 404/error handling, and a MongoDB-gated server entry point. The initial auth API is implemented: Admin-only `POST /api/auth/register`, `POST /api/auth/login`, and authenticated `GET /api/auth/me`. Login is limited to 10 attempts per client IP per 15 minutes using an in-memory limiter; the limit applies only to `POST /api/auth/login`. Login uses a fixed dummy bcrypt hash for missing/inactive accounts, and JWTs are restricted to HS256 with startup validation of the configured expiry. A standalone interactive script provisions the initial Admin; there is no public bootstrap endpoint. Business CRUD APIs and frontend auth are not implemented. Automated auth and provisioning tests mock persistence. The project owner reports live Admin login and `GET /api/auth/me` succeeded; live provisioning has not been performed, and this review did not independently repeat the authentication check.
+The backend provides an Express app, `GET /api/health`, JSON and URL-encoded parsing, environment-configured CORS, centralized 404/error handling, and a MongoDB-gated server entry point. The initial auth API is implemented: Admin-only `POST /api/auth/register`, `POST /api/auth/login`, and authenticated `GET /api/auth/me`. Login is limited to 10 attempts per client IP per 15 minutes using an in-memory limiter; the limit applies only to `POST /api/auth/login`. Login uses a fixed dummy bcrypt hash for missing/inactive accounts, and JWTs are restricted to HS256 with startup validation of the configured expiry. A standalone interactive script provisions the initial Admin; there is no public bootstrap endpoint. The frontend calls the existing login/profile endpoints through a centralized Axios client, keeps the token in `sessionStorage`, and restores the session on refresh. Its module routes are placeholders rather than CRUD interfaces; the dashboard uses separate static sample data and is not connected to MongoDB analytics. Automated auth and provisioning tests mock persistence. The project owner reports live Admin login and `GET /api/auth/me` succeeded; live provisioning has not been performed, and this task does not repeat the authentication check.
 
 ---
 
@@ -309,9 +311,11 @@ Before final submission, testing (including a Postman collection and frontend er
 
 ## 11. Deployment & Environment Configuration
 
-- **Current Status:** The backend foundation and `backend/.env.example` exist; the frontend and deployment target do not. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this review did not independently repeat that check. Initial Admin provisioning has not been executed.
+- **Current Status:** Backend and frontend foundations are implemented; no deployment target is configured. The project owner reports successful live Admin login and `GET /api/auth/me` against the running backend; this task does not repeat that check. Initial Admin provisioning has not been executed.
 - **Planned Configuration:** `.gitignore` already excludes `.env`, `.env.*`, `node_modules/`, `dist/`, and `build/`, while allowing `!.env.example`.
-- **Backend Commands:** From `backend/`, run `npm install`, then `npm run dev` for development or `npm start` for normal startup. Set a reachable `MONGODB_URI`, a unique `JWT_SECRET` of at least 32 bytes, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` in `.env`.
+- **Backend Commands:** From `backend/`, run `npm install`, then `npm run dev` for development or `npm start` for normal startup. Set a reachable `MONGODB_URI`, a unique `JWT_SECRET` of at least 32 bytes, `JWT_EXPIRES_IN`, and the exact `FRONTEND_ORIGIN` allowlist in `.env`. The development default permits only `http://localhost:5173` and `http://127.0.0.1:5173`; production must explicitly configure its deployed frontend origin(s).
+- **Frontend Setup:** From `frontend/`, run `npm install`, copy `.env.example` to `.env.local`, then run `npm run dev`. The example sets `VITE_API_BASE_URL=http://localhost:5000/api`. Run `npm run build` for a production build and `npm run lint` for Oxlint. The frontend env value is a public API URL, not a secret.
+- **Frontend Authentication & Scope:** Login uses `POST /api/auth/login`; refresh restoration uses `GET /api/auth/me`. The JWT is kept in tab-scoped `sessionStorage` and attached by the Axios interceptor. This is a practical portfolio implementation, not an HttpOnly-cookie design; production deployment should use HTTPS and evaluate an HttpOnly cookie/session approach. Business module routes are clearly marked placeholders, and dashboard charts use illustrative local data only.
 - **Initial Admin Setup:** Configure `MONGODB_URI` in `backend/.env`, then run `npm run provision:initial-admin` from `backend/` in a trusted interactive terminal. Enter the name, email, and password at the prompts; the password is masked and must not be supplied as a command-line argument. The script trims/lowercases the email and enforces the auth password rules (8 or more characters, at most 72 UTF-8 bytes). It refuses to create an Admin if one already exists. Run it once and do not start concurrent provisioning processes: the existence check and insert are not atomic because the User schema intentionally has no unique Admin-role constraint. Never expose the terminal session or `.env` values.
 
 ---
@@ -323,9 +327,9 @@ Before final submission, testing (including a Postman collection and frontend er
 | Status | Count | Scope |
 | :--- | :--- | :--- |
 | **Proposed** | 7 | Stack, layered backend, intent scoring, simulated visitor ID, Socket.IO + MongoDB notifications, aggregation/pagination, deferred AI extensions |
-| **Open / Undecided** | 3 | Frontend library choices (CSS/HTTP/charts/bundler), hosting/test tooling, spec ambiguities requiring confirmation |
+| **Open / Undecided** | 2 | Hosting/test tooling and specification ambiguities requiring confirmation |
 | **Implemented** | 1 | Express backend foundation; initial Admin provisioning script is implemented but not run |
-| **Verified** | 1 | Automated authentication/RBAC HTTP tests pass with mocked persistence; project owner reports live Admin login/profile success |
+| **Verified** | 2 | Authentication/RBAC tests pass with mocked persistence; selected frontend stack production build passes |
 
 ---
 
@@ -345,12 +349,11 @@ All task specifications are tracked separately in [docs/tasks/README.md](./docs/
 ## 14. Open Questions & Specification Ambiguities
 
 Rather than inventing undocumented requirements, the following items are flagged for confirmation during Milestone 1:
-1. **Frontend Tooling Choices:** Tailwind CSS vs. Bootstrap; Axios vs. Fetch API; Recharts vs. Chart.js; React build tool (e.g., Vite vs. Create React App).
-2. **Database & Hosting Choices:** MongoDB Atlas vs. local MongoDB for development; deployment platforms for frontend/backend.
-3. **Intent Score Normalization & Deduplication:** Whether normalization above 100 uses hard-capping (`Math.min(raw, 100)`) or weighted scaling, and the exact deduplication key/time window (e.g., per `sessionId` + `eventType` + `visitedPage`).
-4. **Repeated Visit Detection Rule:** Exact threshold/definition for triggering `Repeated Website Visits (+10)`.
-5. **Incomplete Schema Field Tables:** Exact fields for `Users`, `Leads` (including whether an estimated deal value field drives `Revenue Pipeline`), `CampaignAccounts`, `Tasks`, and `Notifications`.
-6. **Additional API Endpoints:** Exact routes beyond the 21 reference endpoints needed for logout, profile/password updates, user management, contact/lead/campaign/task updates & deletes, notification read status, and demo website tracking.
-7. **Initial Admin Provisioning:** The first Admin account must be provisioned securely out of band; there is no public registration or bootstrap endpoint.
-8. **Campaign Target Notification Trigger:** Which metric/threshold defines "A campaign reaches its target".
-9. **Optional AI Scope:** Whether any Section 12 AI extension will be included after Milestone 7 for the Demandbase interview demo.
+1. **Database & Hosting Choices:** MongoDB Atlas vs. local MongoDB for development; deployment platforms for frontend/backend.
+2. **Intent Score Normalization & Deduplication:** Whether normalization above 100 uses hard-capping (`Math.min(raw, 100)`) or weighted scaling, and the exact deduplication key/time window (e.g., per `sessionId` + `eventType` + `visitedPage`).
+3. **Repeated Visit Detection Rule:** Exact threshold/definition for triggering `Repeated Website Visits (+10)`.
+4. **Incomplete Schema Field Tables:** Exact fields for `Users`, `Leads` (including whether an estimated deal value field drives `Revenue Pipeline`), `CampaignAccounts`, `Tasks`, and `Notifications`.
+5. **Additional API Endpoints:** Exact routes beyond the 21 reference endpoints needed for logout, profile/password updates, user management, contact/lead/campaign/task updates & deletes, notification read status, and demo website tracking.
+6. **Initial Admin Provisioning:** The first Admin account must be provisioned securely out of band; there is no public registration or bootstrap endpoint.
+7. **Campaign Target Notification Trigger:** Which metric/threshold defines "A campaign reaches its target".
+8. **Optional AI Scope:** Whether any Section 12 AI extension will be included after Milestone 7 for the Demandbase interview demo.
