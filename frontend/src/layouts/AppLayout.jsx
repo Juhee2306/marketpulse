@@ -44,7 +44,7 @@ export default function AppLayout() {
         <footer className="app-footer">
           <span>MarketPulse</span>
           <span>Revenue intelligence for focused growth.</span>
-          <span>Frontend foundation · demo data only</span>
+          <span>Companies · Contacts · Leads · Buying Intent · Campaigns · Tasks · Notifications connected</span>
         </footer>
       </div>
     </div>

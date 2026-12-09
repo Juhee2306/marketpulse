@@ -73,6 +73,11 @@ const companySchema = new mongoose.Schema(
       },
       default: 'Low Intent',
     },
+    lastRepeatVisitBonusAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

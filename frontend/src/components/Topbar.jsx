@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, ChevronDown, Menu, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/useAuth.js';
+import { getUnreadNotificationCount, NOTIFICATIONS_UPDATED_EVENT } from '../api/notifications.js';
 
 const pageTitles = {
   '/dashboard': 'Dashboard',
@@ -31,7 +32,40 @@ export default function Topbar({ onMenuClick, onCollapseClick, collapsed }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
-  const title = pageTitles[location.pathname] || 'Workspace';
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCountUnavailable, setUnreadCountUnavailable] = useState(false);
+  const companyPageTitle = location.pathname === '/companies/new'
+    ? 'Add company'
+    : location.pathname.endsWith('/edit')
+      ? 'Edit company'
+      : location.pathname.startsWith('/companies/')
+        ? 'Company details'
+        : null;
+  const title = pageTitles[location.pathname] || companyPageTitle || 'Workspace';
+
+  useEffect(() => {
+    let active = true;
+    async function refreshUnreadCount() {
+      try {
+        const count = await getUnreadNotificationCount();
+        if (active) {
+          setUnreadCount(count);
+          setUnreadCountUnavailable(false);
+        }
+      } catch {
+        if (active) {
+          setUnreadCountUnavailable(true);
+        }
+      }
+    }
+
+    refreshUnreadCount();
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, refreshUnreadCount);
+    return () => {
+      active = false;
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, refreshUnreadCount);
+    };
+  }, [location.pathname]);
 
   function handleLogout() {
     setProfileOpen(false);
@@ -67,8 +101,16 @@ export default function Topbar({ onMenuClick, onCollapseClick, collapsed }) {
 
       <div className="topbar-actions">
         <span className="topbar-date">DEMO WORKSPACE</span>
-        <Link className="icon-button notification-button" to="/notifications" aria-label="Open notifications">
+        <Link
+          className="icon-button notification-button"
+          to="/notifications"
+          aria-label={unreadCountUnavailable ? 'Open notifications; unread count unavailable' : `Open notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+          title={unreadCountUnavailable ? 'Unread notification count unavailable' : `${unreadCount} unread notifications`}
+        >
           <Bell size={18} strokeWidth={1.8} />
+          {unreadCountUnavailable
+            ? <span className="notification-badge notification-badge-error" aria-hidden="true">!</span>
+            : unreadCount > 0 && <span className="notification-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span>}
         </Link>
         <div className="profile-control">
           <button

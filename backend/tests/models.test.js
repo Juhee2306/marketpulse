@@ -177,6 +177,7 @@ describe('MarketPulse Mongoose Models — Validation & Indexes', () => {
     assert.equal(Activity.schema.options.timestamps, true);
     assert.ok(hasIndex(Activity.schema, { eventId: 1 }, { unique: true }));
     assert.ok(hasIndex(Activity.schema, { company: 1, timestamp: -1 }));
+    assert.ok(hasIndex(Activity.schema, { company: 1, timestamp: 1, sessionId: 1 }));
     assert.ok(hasIndex(Activity.schema, { sessionId: 1, eventType: 1 }));
     assert.ok(hasIndex(Activity.schema, { visitorId: 1 }));
     assert.deepEqual(Activity.ACTIVITY_EVENT_TYPES, [
@@ -359,6 +360,14 @@ describe('MarketPulse Mongoose Models — Validation & Indexes', () => {
       relatedCompany: objectId(),
     });
     await validNotification.validate();
+    const taskAssigned = new Notification({
+      recipient: objectId(),
+      type: 'TASK_ASSIGNED',
+      title: 'Task assigned',
+      message: 'A new task was assigned to you.',
+      relatedTask: objectId(),
+    });
+    await taskAssigned.validate();
 
     const invalidNotification = new Notification({
       recipient: objectId(),

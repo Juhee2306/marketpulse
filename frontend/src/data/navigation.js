@@ -8,6 +8,7 @@ import {
   ContactRound,
   LayoutDashboard,
   Megaphone,
+  Store,
   UsersRound,
   Bell,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ export const navigationGroups = [
     label: 'Intelligence',
     items: [
       { id: 'intent', label: 'Buying intent', path: '/intent', icon: Activity },
+      { id: 'demo-erp', label: 'Tracking demo', path: '/demo-erp', icon: Store },
       { id: 'campaigns', label: 'Campaigns', path: '/campaigns', icon: Megaphone },
       { id: 'analytics', label: 'Analytics', path: '/analytics', icon: BarChart3 },
     ],
@@ -73,19 +75,19 @@ export const modulePages = {
   analytics: {
     title: 'Analytics',
     eyebrow: 'Performance intelligence',
-    description: 'Explore cross-functional performance once the analytics API is available.',
+    description: 'Explore role-scoped company, lead, campaign, and activity performance.',
     icon: BarChart3,
   },
   tasks: {
     title: 'Tasks',
     eyebrow: 'Next best action',
-    description: 'Keep follow-ups visible and connected to the accounts and leads they support.',
+    description: 'Assign follow-ups, track due dates, and connect actions to the accounts and leads they support.',
     icon: CheckSquare,
   },
   notifications: {
     title: 'Notifications',
     eyebrow: 'Signals that need attention',
-    description: 'Review timely account, lead, task, and campaign updates in one place.',
+    description: 'Review persisted lead and task assignment updates for your account.',
     icon: Bell,
   },
   profile: {

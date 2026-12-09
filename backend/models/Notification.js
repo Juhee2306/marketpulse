@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const NOTIFICATION_TYPES = [
   'HIGH_INTENT_COMPANY',
   'LEAD_ASSIGNED',
+  'TASK_ASSIGNED',
   'TASK_DUE_SOON',
   'LEAD_STATUS_CHANGED',
   'CAMPAIGN_TARGET_REACHED',

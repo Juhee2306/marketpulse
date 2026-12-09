@@ -17,16 +17,16 @@ These instructions govern all AI-assisted and manual engineering work in this re
 
 Before editing or generating code:
 1. Check `git status` and list only relevant directories.
-2. Read the active milestone task file under `docs/tasks/` and the relevant sections of [README.md](./README.md), [docs/architecture.md](./docs/architecture.md), and [docs/decisions.md](./docs/decisions.md).
+2. Read the relevant sections of [README.md](./README.md), [docs/architecture.md](./docs/architecture.md), and [docs/decisions.md](./docs/decisions.md).
 3. Search for target symbols/files first and read only the needed line ranges—avoid reading unrelated files or duplicating large context.
 
 ---
 
 ## 3. Minimal, Scoped Changes
 
-- Work on **one task or milestone at a time**.
+- Work on **one user-requested task at a time**.
 - Touch only the files required for the active task. Do not perform unrelated refactors, rename existing conventions, or install unrequested packages.
-- Do not bypass database design (Milestone 1) before writing full backend modules.
+- Do not bypass documented database design before writing full backend modules.
 - Preserve existing files, comments, and `.gitignore` protections. Never commit `.env`, API keys, JWT secrets, or database credentials.
 
 ---
@@ -50,7 +50,7 @@ Before editing or generating code:
 Whenever you add or change an architectural boundary, schema, API route, dependency, or verification state:
 - Update [README.md](./README.md) so it remains an accurate, up-to-date engineering knowledge base.
 - Record or update the decision in [docs/decisions.md](./docs/decisions.md) with **Status**, **Context**, **Choice**, **Rationale**, **Alternatives Considered**, and **Trade-offs**.
-- Update [docs/architecture.md](./docs/architecture.md) and the corresponding task checklist in `docs/tasks/` to reflect actual **Proposed → Implemented → Verified** progress.
+- Update [docs/architecture.md](./docs/architecture.md) to reflect actual **Proposed → Implemented → Verified** progress.
 
 ---
 
@@ -68,4 +68,4 @@ Keep responses brief, structured, and beginner-friendly:
 1. **Files changed/created** (with clickable links).
 2. **What was verified** (exact checks run and outcomes, or "Not yet implemented/tested").
 3. **Open questions / blockers** (any ambiguities or missing decisions).
-4. **Next recommended step** aligned with `docs/tasks/`.
+4. **Next recommended step** aligned with the documented implementation state and user priorities.

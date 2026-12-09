@@ -71,6 +71,7 @@ activitySchema.pre('validate', function validateActorReference() {
 });
 
 activitySchema.index({ company: 1, timestamp: -1 });
+activitySchema.index({ company: 1, timestamp: 1, sessionId: 1 });
 activitySchema.index({ sessionId: 1, eventType: 1 });
 activitySchema.index({ visitorId: 1 });
 
