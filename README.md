@@ -2,7 +2,7 @@
 
 **MarketPulse** is an educational MERN application for account-based sales and marketing workflows. It brings company accounts, contacts, leads, simulated website activity, buying-intent scores, campaign outcomes, follow-up tasks, notifications, and role-scoped analytics into one workspace.
 
-> **Project status (2026-12-09):** Core application code is implemented across authentication, Companies, Contacts, Leads, Activity/intent scoring, Campaigns, Analytics, Tasks, and persisted Notifications. Automated backend tests, the Analytics presentation-data tests, frontend production build, and frontend lint pass. Automated persistence tests use mocked Mongoose models; MongoDB-backed business persistence and a complete live end-to-end workflow have not been independently verified. Socket.IO, scheduled alerts, deployment, and several specification items remain deferred.
+> **Project status (2026-12-09):** Core application code is implemented across authentication, Companies, Contacts, Leads, Activity/intent scoring, Campaigns, Analytics, Tasks, and persisted Notifications. Automated backend tests, the Analytics presentation-data tests, frontend production build, and frontend lint pass. Automated persistence tests use mocked Mongoose models; MongoDB-backed business persistence and a complete live end-to-end workflow has been independently verified. Socket.IO, scheduled alerts, deployment, and several specification items remain deferred.
 
 This repository is a learning and portfolio project inspired by account-based marketing concepts. It is not a Demandbase product, does not identify real anonymous visitors, and does not currently use an AI/LLM service.
 
